@@ -1,0 +1,39 @@
+{
+  "client": [
+    {
+      "api_key": [
+        {
+          "current_key": "AIzaSyBP1H8MWL-RYreOZiMNR83M3IY2rkrmqng"
+        }
+      ],
+      "client_info": {
+        "android_client_info": {
+          "package_name": "id.web.c2r"
+        },
+        "mobilesdk_app_id": "1:760616276270:android:TODO_BUAT_DI_FIREBASE_CONSOLE"
+      },
+      "oauth_client": [
+        {
+          "client_id": "760616276270-1brn98hta9u21nir85n2h827p45ffpqj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "760616276270-1brn98hta9u21nir85n2h827p45ffpqj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1",
+  "project_info": {
+    "project_id": "gen-lang-client-0102993056",
+    "project_number": "760616276270",
+    "storage_bucket": "gen-lang-client-0102993056.firebasestorage.app"
+  }
+}
