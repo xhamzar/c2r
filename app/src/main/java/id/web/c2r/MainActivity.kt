@@ -360,11 +360,16 @@ fun C2rAppRoot(vm: C2rViewModel = viewModel()) {
                     val id = entry.arguments?.getString("id") ?: return@composable
                     val post by vm.observePost(id).collectAsStateWithLifecycle()
                     val comments by vm.observeComments(id).collectAsStateWithLifecycle()
+                    val detailError by vm.detailError.collectAsStateWithLifecycle()
+                    val detailLoading by vm.detailLoading.collectAsStateWithLifecycle()
                     LaunchedEffect(id) { vm.loadTopicDetail(id) }
                     PostDetailScreen(
                         post = post,
                         comments = comments,
                         currentUsername = profile?.username ?: "",
+                        isLoading = detailLoading,
+                        errorMessage = detailError,
+                        onRetry = { vm.loadTopicDetail(id) },
                         onBack = { navController.popBackStack() },
                         onToggleLike = vm::toggleLike,
                         onToggleBookmark = vm::toggleBookmark,

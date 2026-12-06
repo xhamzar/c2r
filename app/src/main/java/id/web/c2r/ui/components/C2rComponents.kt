@@ -16,6 +16,11 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import id.web.c2r.R
 import id.web.c2r.data.local.PostEntity
+import id.web.c2r.data.remote.extractImageUrls
+import id.web.c2r.data.remote.stripImageUrls
 
 @Composable
 fun C2rBrandMark(
@@ -57,6 +64,7 @@ fun C2rAvatar(
     name: String,
     size: Dp = 40.dp,
     showOnlineDot: Boolean = false,
+    imageUrl: String? = null,
     modifier: Modifier = Modifier
 ) {
     val initials = name.trim()
@@ -66,21 +74,39 @@ fun C2rAvatar(
         .joinToString("") { it.first().uppercaseChar().toString() }
         .ifEmpty { "C2" }
 
+    // Bila foto gagal dimuat (mis. 404), kembali ke inisial — jangan ada
+    // kotak rusak.
+    var imageFailed by remember(imageUrl) { mutableStateOf(false) }
+    val showImage = !imageUrl.isNullOrBlank() && !imageFailed
+
     Box(modifier = modifier.size(size)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.secondaryContainer)
-                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = initials,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                fontWeight = FontWeight.SemiBold
+        if (showImage) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = "Avatar $name",
+                contentScale = ContentScale.Crop,
+                onError = { imageFailed = true },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = initials,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
         if (showOnlineDot) {
             Box(
@@ -317,6 +343,27 @@ fun C2rErrorRetryView(
     }
 }
 
+/**
+ * Satu gambar lampiran postingan. Gambar yang gagal dimuat (mis. URL media
+ * 404 di server) TIDAK dirender sama sekali — tanpa kotak, border, atau
+ * placeholder rusak.
+ */
+@Composable
+private fun C2rPostImage(url: String) {
+    var loadFailed by remember(url) { mutableStateOf(false) }
+    if (loadFailed) return
+    AsyncImage(
+        model = url,
+        contentDescription = "Lampiran gambar postingan",
+        contentScale = ContentScale.Crop,
+        onError = { loadFailed = true },
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 320.dp)
+            .clip(MaterialTheme.shapes.medium)
+    )
+}
+
 @Composable
 fun C2rPostItem(
     post: PostEntity,
@@ -333,7 +380,7 @@ fun C2rPostItem(
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            C2rAvatar(name = post.authorName, size = 38.dp)
+            C2rAvatar(name = post.authorName, size = 38.dp, imageUrl = post.authorAvatar)
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -371,11 +418,18 @@ fun C2rPostItem(
             )
             Spacer(modifier = Modifier.height(4.dp))
         }
-        Text(
-            text = post.content,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        // Teks bersih: URL gambar mentah disembunyikan dari teks, gambarnya
+        // dirender di bawah sebagai lampiran (seperti inline di web).
+        // Bila teks jadi kosong (postingan hanya berisi gambar), jangan
+        // tampilkan komponen Text kosong.
+        val cleanContent = remember(post.content) { stripImageUrls(post.content) }
+        if (cleanContent.isNotBlank()) {
+            Text(
+                text = cleanContent,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
 
         if (post.hasBannerDrawable) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -393,18 +447,19 @@ fun C2rPostItem(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-        } else if (!post.imageUri.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(12.dp))
-            AsyncImage(
-                model = post.imageUri,
-                contentDescription = "Lampiran gambar postingan",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
-            )
+        } else {
+            // Semua gambar dari konten, tumpukan vertikal full-width.
+            // Gambar yang gagal dimuat (mis. 404) disembunyikan sepenuhnya
+            // oleh C2rPostImage — jangan tampilkan kotak/border rusak.
+            val imageUrls = remember(post.content) { extractImageUrls(post.content) }
+            if (imageUrls.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    imageUrls.forEach { url ->
+                        key(url) { C2rPostImage(url) }
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

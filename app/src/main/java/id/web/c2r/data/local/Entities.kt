@@ -59,7 +59,8 @@ data class PostEntity(
     val title: String = "",
     val views: Int = 0,
     val isQuestion: Boolean = false,
-    val solutionReplyId: String = ""
+    val solutionReplyId: String = "",
+    val authorAvatar: String = ""
 )
 
 @Entity(tableName = "comments")

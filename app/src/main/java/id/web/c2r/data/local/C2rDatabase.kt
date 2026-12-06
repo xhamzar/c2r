@@ -16,9 +16,9 @@ import androidx.room.RoomDatabase
         NotificationEntity::class,
         BlockedUserEntity::class
     ],
-    version = 2, // v2: kolom API di UserProfileEntity/PostEntity; migrasi destruktif
-    // menghapus cache lokal (termasuk data seed fiktif lama) — cache dibangun
-    // ulang dari API. Aplikasi belum rilis, jadi ini aman.
+    version = 3, // v3: kolom authorAvatar di PostEntity; migrasi destruktif
+    // menghapus cache lokal — cache dibangun ulang dari API. Aplikasi
+    // belum rilis, jadi ini aman.
     exportSchema = false
 )
 abstract class C2rDatabase : RoomDatabase() {

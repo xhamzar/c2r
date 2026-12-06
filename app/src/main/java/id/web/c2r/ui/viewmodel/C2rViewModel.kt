@@ -36,6 +36,14 @@ class C2rViewModel(application: Application) : AndroidViewModel(application) {
     private val _infoMessage = MutableStateFlow<String?>(null)
     val infoMessage: StateFlow<String?> = _infoMessage.asStateFlow()
 
+    private val _detailError = MutableStateFlow<String?>(null)
+    /** Galat pemuatan detail topik terakhir; ditampilkan inline di PostDetailScreen. */
+    val detailError: StateFlow<String?> = _detailError.asStateFlow()
+
+    private val _detailLoading = MutableStateFlow(false)
+    /** True selama loadTopicDetail berjalan; false saat selesai (sukses/gagal). */
+    val detailLoading: StateFlow<Boolean> = _detailLoading.asStateFlow()
+
     val isOfflineMode: StateFlow<Boolean> = repo.isOfflineMode.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
@@ -109,20 +117,46 @@ class C2rViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Flow per-id WAJIB di-cache di sini (bukan dibuat baru tiap pemanggilan).
+     * Alasan: `stateIn(...)` membuat StateFlow BARU setiap kali dipanggil.
+     * Bila composable memanggil `vm.observePost(id)` di tiap recomposition,
+     * `collectAsStateWithLifecycle()` (lifecycle-runtime-compose 2.8.7)
+     * me-reset state-nya ke nilai awal flow baru (null) karena `remember`
+     * dan `LaunchedEffect`-nya keyed pada instance flow — layar detail
+     * berkedip/terjebak di loading selamanya meski Room sudah punya datanya.
+     * Cache per-id membuat instance flow stabil selama ViewModel hidup.
+     */
+    private val communityFlows = mutableMapOf<String, StateFlow<CommunityEntity?>>()
+    private val postFlows = mutableMapOf<String, StateFlow<PostEntity?>>()
+    private val commentFlows = mutableMapOf<String, StateFlow<List<CommentEntity>>>()
+    private val conversationFlows = mutableMapOf<String, StateFlow<ConversationEntity?>>()
+    private val messageFlows = mutableMapOf<String, StateFlow<List<ChatMessageEntity>>>()
+
     fun observeCommunity(id: String): StateFlow<CommunityEntity?> =
-        repo.observeCommunity(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        communityFlows.getOrPut(id) {
+            repo.observeCommunity(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        }
 
     fun observePost(id: String): StateFlow<PostEntity?> =
-        repo.observePost(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        postFlows.getOrPut(id) {
+            repo.observePost(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        }
 
     fun observeComments(postId: String): StateFlow<List<CommentEntity>> =
-        repo.observeComments(postId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        commentFlows.getOrPut(postId) {
+            repo.observeComments(postId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        }
 
     fun observeConversation(id: String): StateFlow<ConversationEntity?> =
-        repo.observeConversation(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        conversationFlows.getOrPut(id) {
+            repo.observeConversation(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        }
 
     fun observeMessages(conversationId: String): StateFlow<List<ChatMessageEntity>> =
-        repo.observeMessages(conversationId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        messageFlows.getOrPut(conversationId) {
+            repo.observeMessages(conversationId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        }
 
     fun clearError() {
         _actionError.value = null
@@ -220,10 +254,20 @@ class C2rViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Muat detail topik. Galat TIDAK lagi dilempar ke _actionError (supaya
+     * tidak dobel dengan snackbar) — melainkan ke _detailError yang
+     * ditampilkan inline di PostDetailScreen beserta tombol coba lagi.
+     * Sukses membersihkan error sebelumnya.
+     */
     fun loadTopicDetail(topicId: String) {
         viewModelScope.launch {
+            _detailLoading.value = true
+            _detailError.value = null
             repo.loadTopicDetail(topicId, hitView = true)
-                .onFailure { _actionError.value = it.message }
+                .onSuccess { _detailError.value = null }
+                .onFailure { _detailError.value = it.message }
+            _detailLoading.value = false
         }
     }
 

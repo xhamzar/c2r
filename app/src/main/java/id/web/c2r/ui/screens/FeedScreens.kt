@@ -331,7 +331,10 @@ fun PostDetailScreen(
     onToggleLike: (PostEntity) -> Unit,
     onToggleBookmark: (PostEntity) -> Unit,
     onDeletePost: (String) -> Unit,
-    onAddComment: (String) -> Unit
+    onAddComment: (String) -> Unit,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    onRetry: () -> Unit = {}
 ) {
     var commentText by remember { mutableStateOf("") }
 
@@ -355,7 +358,11 @@ fun PostDetailScreen(
             )
         },
         bottomBar = {
-            Column(modifier = Modifier.navigationBarsPadding().imePadding()) {
+            // Kolom komentar hanya masuk akal bila topiknya ada; saat
+            // loading/gagal/tidak ditemukan, sembunyikan supaya user tidak
+            // mengirim komentar ke topik yang tidak tampil.
+            if (post != null) {
+                Column(modifier = Modifier.navigationBarsPadding().imePadding()) {
                 HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
                 Row(
                     modifier = Modifier
@@ -385,15 +392,12 @@ fun PostDetailScreen(
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Kirim komentar")
                     }
                 }
+                }
             }
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        if (post == null) {
-            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                C2rLoadingView("Memuat detail postingan...")
-            }
-        } else {
+        if (post != null) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -448,6 +452,29 @@ fun PostDetailScreen(
                         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
                     }
                 }
+            }
+        } else if (isLoading) {
+            // Masih memuat: tampilkan loading, BUKAN error.
+            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                C2rLoadingView("Memuat detail postingan...")
+            }
+        } else if (!errorMessage.isNullOrBlank()) {
+            // Gagal memuat (404/jaringan/401/dll): pesan + tombol coba lagi.
+            // Sebelum perbaikan ini, layar menampilkan loading selamanya
+            // karena error hanya dilempar ke snackbar lewat _actionError.
+            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                C2rErrorRetryView(message = errorMessage, onRetry = onRetry)
+            }
+        } else {
+            // Selesai memuat tapi topik tidak ada di cache maupun server
+            // (mis. sudah dihapus): empty state yang jujur + tombol kembali.
+            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                C2rEmptyView(
+                    title = "Topik tidak ditemukan atau sudah dihapus.",
+                    subtitle = "Topik mungkin sudah dihapus, atau belum tersimpan di perangkat ini.",
+                    actionLabel = "Kembali",
+                    onAction = onBack
+                )
             }
         }
     }

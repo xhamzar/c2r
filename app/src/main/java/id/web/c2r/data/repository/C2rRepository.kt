@@ -635,7 +635,8 @@ class C2rRepository(
             title = dto.title,
             content = JualParser.stripMarkers(dto.content),
             hasBannerDrawable = false,
-            imageUri = extractFirstImageUrl(dto.content),
+            imageUri = extractImageUrls(dto.content).firstOrNull(),
+            authorAvatar = resolveAvatarUrl(dto.avatar) ?: "",
             likesCount = dto.reactions?.counts?.get("like")
                 ?: dto.rxTotal
                 ?: existing?.likesCount
@@ -656,7 +657,7 @@ class C2rRepository(
     private fun mapReply(dto: ReplyDto, topicId: String): CommentEntity {
         val createdEpoch = TimeUtils.parseIsoToEpoch(dto.created)
         val content = when {
-            dto.content.isNotBlank() -> JualParser.stripMarkers(dto.content)
+            dto.content.isNotBlank() -> stripImageUrls(JualParser.stripMarkers(dto.content))
             dto.mutedByViewer -> "(Balasan ini disembunyikan.)"
             else -> "(Balasan kosong.)"
         }
@@ -715,13 +716,6 @@ class C2rRepository(
         if (firstLine.length > 160) return firstLine.take(160)
         val condensed = raw.replace(Regex("\\s+"), " ").trim()
         return condensed.take(160).takeIf { it.length >= 3 }
-    }
-
-    private fun extractFirstImageUrl(content: String): String? {
-        val regex = Regex("""(https://\S+?\.(?:png|jpg|jpeg|gif|webp|avif))|(/media/[A-Za-z0-9_]+?\.(?:png|jpg|jpeg|gif|webp))""")
-        val match = regex.find(content) ?: return null
-        val url = match.value.trimEnd('.', ',', ')', ']', '"')
-        return if (url.startsWith("/media/")) C2rRemote.SITE_URL + url else url
     }
 
     private suspend fun <T> apiCall(block: suspend () -> T): Result<T> {
