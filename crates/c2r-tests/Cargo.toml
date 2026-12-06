@@ -1,0 +1,15 @@
+[package]
+name = "c2r-tests"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+c2r-shared = { path = "../c2r-shared" }
+c2r-validation = { path = "../c2r-validation" }
+c2r-server = { path = "../c2r-server" }
+uuid.workspace = true
+chrono.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+axum.workspace = true
+tower.workspace = true

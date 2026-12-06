@@ -1,0 +1,23 @@
+[package]
+name = "c2r-server"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+c2r-shared = { path = "../c2r-shared" }
+c2r-validation = { path = "../c2r-validation" }
+c2r-migrations = { path = "../c2r-migrations" }
+axum.workspace = true
+tokio.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+sqlx.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+argon2.workspace = true
+jsonwebtoken.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "c2r-mobile"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+c2r-shared = { path = "../c2r-shared" }
+c2r-validation = { path = "../c2r-validation" }
+dioxus.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true

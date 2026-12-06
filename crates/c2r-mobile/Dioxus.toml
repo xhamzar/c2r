@@ -1,0 +1,10 @@
+[application]
+name = "C2R"
+default_platform = "android"
+out_dir = "dist"
+asset_dir = "assets"
+
+[android]
+package_name = "com.aistudio.c2r.kxtmpr"
+min_sdk_version = 24
+target_sdk_version = 36

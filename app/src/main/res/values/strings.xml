@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">C2R</string>
+    <string name="brand_full_name">Connect to Reality</string>
+    <string name="brand_tagline">Bersama, lebih dekat dengan komunitas.</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_communities">Komunitas</string>
+    <string name="nav_messages">Pesan</string>
+    <string name="nav_activity">Aktivitas</string>
+    <string name="nav_profile">Profil</string>
+    <string name="offline_banner">Mode luring aktif — perubahan disimpan lokal dan akan disinkronkan saat terhubung.</string>
+    <string name="error_generic_retry">Terjadi kendala saat memuat data. Ketuk coba lagi.</string>
+</resources>

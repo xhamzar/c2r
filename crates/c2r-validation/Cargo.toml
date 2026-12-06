@@ -1,0 +1,8 @@
+[package]
+name = "c2r-validation"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+c2r-shared = { path = "../c2r-shared" }
+thiserror.workspace = true

@@ -1,0 +1,6 @@
+{
+  "name": "C2R",
+  "description": "Connect to Reality — Platform komunitas editorial dengan forum diskusi, jejaring sosial, dan pesan real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
